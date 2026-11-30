@@ -129,33 +129,142 @@ export function evaluateSchemes(facts: CitizenFacts): SchemeEvaluationResult {
     }
   }
 
-  // Sort matched schemes so flagship priority schemes appear first cleanly:
-  // 1. Pensions / Age-specific priority (IGNOAPS)
-  // 2. Occupation flagship (PM-KISAN, PMFBY)
-  // 3. Universal safety & essentials (PM-JAY, NFSA Ration, PMAY-G, PMJDY, PMSBY)
-  // 4. Telangana State flagships (Rythu Bharosa, Gruha Jyothi, Indiramma Indlu, etc.)
-  const priorityOrder = [
-    'ignoaps',
-    'pm-kisan',
-    'pmfby',
-    'pm-jay',
-    'nfsa-ration',
-    'pmay-g',
-    'tg-rythu-bharosa',
-    'tg-aasara-cheyutha',
-    'tg-aarogyasri',
-    'tg-gruha-jyothi',
-    'tg-indiramma-indlu',
-    'pmjdy',
-    'pmsby',
-  ];
+  // Dynamic profile-aware ranking so the citizen's highest-relevance schemes always appear at the top:
+  // - Students -> scholarships & education schemes first
+  // - Unemployed / Job seekers -> DDU-GKY, PMKVY 4.0, NAPS/NATS, MGNREGA, e-Shram first
+  // - Farmers -> PM-KISAN, PMFBY, Rythu Bharosa, KCC first
+  // - Seniors 60+ -> IGNOAPS, PM-JAY 70+, Aasara Cheyutha first
+  // - Disability (UDID) -> IGNDPS, ADIP, UDID, DePwD scholarship boosted
+  // - Condition-specific medical/maternal schemes (TB Nikshay Poshan, JSY, PMMVY) stay at bottom
+  const scoreSchemeForProfile = (scheme: SchemeDefinition): number => {
+    let score = 0;
+    const occ = facts.occupation;
+    const age = typeof facts.age === 'number' ? facts.age : null;
+    const ageBand = facts.ageBand ?? deriveAgeBand(facts.age);
+
+    // 1. Primary Occupation & Life-Stage Flagships (highest weight)
+    if (occ === 'student' || ageBand === 'under_18') {
+      const studentTop: Record<string, number> = {
+        'nsp-post-matric': 300,
+        'pm-usp-csss': 290,
+        'pm-yasasvi': 285,
+        'vidyalakshmi-edu': 280,
+        'nsp-pre-matric': 295,
+        'nmmss': 282,
+        'depwd-scholarship': 292,
+        'pmkvy': 220,
+        'naps-nats': 215,
+        'ddu-gky': 210,
+        'tg-task-skill-youth': 205,
+        'pm-daksh': 195,
+        'tg-yuva-vikasam': 190,
+      };
+      if (studentTop[scheme.id]) score += studentTop[scheme.id];
+      else if (scheme.category === 'Students') score += 260;
+      else if (scheme.category === 'Work & Skills') score += 180;
+    }
+
+    if (occ === 'job_seeker') {
+      const jobSeekerTop: Record<string, number> = {
+        'ddu-gky': 300,
+        'pmkvy': 295,
+        'naps-nats': 288,
+        'mgnrega': 282,
+        'e-shram': 276,
+        'tg-task-skill-youth': 270,
+        'pm-daksh': 265,
+        'tg-yuva-vikasam': 260,
+        'pmegp': 245,
+        'pm-mudra': 235,
+      };
+      if (jobSeekerTop[scheme.id]) score += jobSeekerTop[scheme.id];
+      else if (scheme.category === 'Work & Skills') score += 240;
+    }
+
+    if (occ === 'wage_worker') {
+      const workerTop: Record<string, number> = {
+        'mgnrega': 260,
+        'e-shram': 250,
+        'ddu-gky': 240,
+        'pmkvy': 235,
+        'pm-sym': 220,
+        'tg-task-skill-youth': 215,
+      };
+      if (workerTop[scheme.id]) score += workerTop[scheme.id];
+    }
+
+    if (occ === 'farmer') {
+      const farmerTop: Record<string, number> = {
+        'pm-kisan': 290,
+        'pmfby': 285,
+        'tg-rythu-bharosa': 275,
+        'kcc': 230,
+        'pm-kusum': 210,
+        'pm-kmy': 195,
+      };
+      if (farmerTop[scheme.id]) score += farmerTop[scheme.id];
+    }
+
+    if (occ === 'street_vendor' && scheme.id === 'pm-svanidhi') score += 280;
+    if (occ === 'artisan' && scheme.id === 'pm-vishwakarma') score += 280;
+    if (occ === 'small_business') {
+      if (scheme.id === 'pm-mudra') score += 275;
+      if (scheme.id === 'pmegp') score += 270;
+      if (scheme.id === 'stand-up-india') score += 260;
+      if (scheme.id === 'udyam-assist') score += 250;
+    }
+    if (occ === 'homemaker') {
+      if (scheme.id === 'pm-ujjwala') score += 250;
+      if (scheme.id === 'lakhpati-didi-nrlm') score += 245;
+      if (scheme.id === 'tg-mahalakshmi') score += 240;
+    }
+
+    // 2. Senior Citizen (60+) Flagships
+    if (ageBand === '60_plus' || (age !== null && age >= 60)) {
+      if (scheme.id === 'ignoaps') score += 310;
+      if (scheme.id === 'pm-jay-70-plus') score += 305;
+      if (scheme.id === 'tg-aasara-cheyutha') score += 270;
+      if (scheme.id === 'rashtriya-vayoshri') score += 210;
+      if (scheme.category === 'Seniors') score += 160;
+    }
+
+    // 3. Disability (UDID) Flagships
+    if (facts.disabilityUdid === 'yes' && scheme.category === 'Disability') {
+      score += scheme.id === 'igndps' ? 275 : 240;
+    }
+
+    // 4. Universal Safety Net & Housing Essentials (high baseline, below specialized top matches for students/job-seekers)
+    const universalBaseline: Record<string, number> = {
+      'pm-jay': 160,
+      'nfsa-ration': 155,
+      'pmay-g': 150,
+      'tg-aarogyasri': 145,
+      'tg-gruha-jyothi': 140,
+      'tg-indiramma-indlu': 138,
+      'pmjdy': 115,
+      'pmsby': 110,
+      'pmjjby': 105,
+    };
+    if (universalBaseline[scheme.id]) {
+      score += universalBaseline[scheme.id];
+    }
+
+    // 5. Deprioritize rare medical / maternity condition-specific schemes so they never crowd out primary schemes
+    if (
+      scheme.id === 'nikshay-poshan' ||
+      scheme.id === 'jsy' ||
+      scheme.id === 'pmmvy' ||
+      scheme.id === 'tg-kcr-nutrition-kit'
+    ) {
+      score -= 120;
+    }
+
+    return score;
+  };
 
   matched.sort((a, b) => {
-    const ia = priorityOrder.indexOf(a.scheme.id);
-    const ib = priorityOrder.indexOf(b.scheme.id);
-    if (ia !== -1 && ib !== -1) return ia - ib;
-    if (ia !== -1) return -1;
-    if (ib !== -1) return 1;
+    const scoreDiff = scoreSchemeForProfile(b.scheme) - scoreSchemeForProfile(a.scheme);
+    if (scoreDiff !== 0) return scoreDiff;
     return a.scheme.name.localeCompare(b.scheme.name);
   });
 

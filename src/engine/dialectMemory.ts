@@ -245,10 +245,65 @@ const CANONICAL_STOP_PHRASES = new Set([
   'ok',
   'okay',
   'haan',
+  'han',
+  'ji',
+  'ji haan',
   'nahi',
+  'nahin',
   'avunu',
   'kadu',
   'kaadu',
+  'aam',
+  'illai',
+  'houdu',
+  'illa',
+  'athe',
+  'hoy',
+  'naahi',
+  'hyan',
+  'haa',
+  // Indic-script yes/no & confirmation words across all 11 languages
+  'हाँ',
+  'हां',
+  'जी',
+  'जी हाँ',
+  'जी हां',
+  'सही',
+  'सही है',
+  'ठीक',
+  'ठीक है',
+  'नहीं',
+  'नही',
+  'ना',
+  'गलत',
+  'అవును',
+  'సరే',
+  'కాదు',
+  'లేదు',
+  'ஆம்',
+  'சரி',
+  'இல்லை',
+  'ಹೌದು',
+  'ಸರಿ',
+  'ಇಲ್ಲ',
+  'അതെ',
+  'ശരി',
+  'ഇല്ല',
+  'होय',
+  'हो',
+  'नाही',
+  'হ্যাঁ',
+  'ঠিক আছে',
+  'না',
+  'હા',
+  'બરાબર',
+  'ના',
+  'ਹਾਂ',
+  'ਠੀਕ ਹੈ',
+  'ਨਹੀਂ',
+  'ହଁ',
+  'ଠିକ୍ ଅଛି',
+  'ନା',
   'wrong',
   'correct',
   'man',
@@ -283,11 +338,11 @@ export function isLearnableSlangPhrase(raw: string, slot: DialectSlot): boolean 
   if (!raw || containsDialectPii(raw)) return false;
   const normalized = normalizeDialectPhrase(raw);
   if (normalized.length < 3 || normalized.length > 64) return false;
-  // Never learn pure numbers or trivial canonical English answers
+  // Never learn pure numbers or trivial canonical/confirmation answers
   if (/^\d+$/.test(normalized)) return false;
   if (CANONICAL_STOP_PHRASES.has(normalized)) return false;
-  // Must contain at least 3 alphabetic or Indic Unicode letters
-  const letterCount = (normalized.match(/[a-z\u0900-\u0D7F]/gi) ?? []).length;
+  // Must contain at least 3 alphabetic or Indic Unicode base letters (excluding combining vowel signs)
+  const letterCount = (normalized.match(/[a-z\u0904-\u0939\u0958-\u0961\u0985-\u09B9\u0A05-\u0A39\u0A85-\u0AB9\u0B05-\u0B39\u0B85-\u0BB9\u0C05-\u0C39\u0C85-\u0CB9\u0D05-\u0D39]/gi) ?? []).length;
   if (letterCount < 3) return false;
   // Don't learn plain English age numbers like "forty five" as a misheard correction for another age
   if (slot === 'age' && /^(i am |my age is )?(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)/.test(normalized)) {

@@ -12,7 +12,7 @@ const QUESTION_WORD_RE =
   /\b(what|why|how|when|where|who|which|will i|do i|can i|could i|is this|is it|are you|does it|does|how much|tell me about|explain|kya|kyun|kyon|kitna|kitne|kitni|kaise|kaun|kab|kahan|batao|bataiye|enti|enduku|entha|ela|evaru|eppudu|ekkada|cheppandi|cheppu)\b/i;
 
 const INDIC_QUESTION_WORD_RE =
-  /(क्या|क्यों|कितना|कितने|कैसे|कौन|कब|कहाँ|बताओ|बताइए|ఏంటి|ఎందుకు|ఎంత|ఎలా|ఎవరు|ఎప్పుడు|ఎక్కడ|చెప్పండి|என்ன|ஏன்|எவ்வளவு|ಏನು|ಯಾಕೆ|എന്ത്|എന്തുകൊണ്ട്|काय|का|কি|কেন|શું|કેમ|ਕੀ|ਕਿਉਂ|କଣ|କାହିଁକି)/;
+  /(^|[\s,?.!।॥;:'"()\-])(?:क्या|क्यों|कितना|कितने|कितनी|कैसे|कौन|कब|कहाँ|बताओ|बताइए|ఏంటి|ఎందుకు|ఎంత|ఎలా|ఎవరు|ఎప్పుడు|ఎక్కడ|చెప్పండి|என்ன|ஏன்|எவ்வளவு|ಏನು|ಯಾಕೆ|എന്ത്|എന്തുകൊണ്ട്|काय|का|কি|কেন|શું|કેમ|ਕੀ|ਕਿਉਂ|କଣ|କାହିଁକି)(?=$|[\s,?.!।॥;:'"()\-])/u;
 
 const SCHEME_INQUIRY_KEYWORDS: Array<{ id: string; aliases: RegExp }> = [
   { id: 'ignoaps', aliases: /\b(ignoaps|old[\s-]?age pension|vriddha pension|vridha pension|nsap|vridhavastha|vrudhapya)\b/i },

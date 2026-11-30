@@ -41,6 +41,7 @@ import {
   isConfirmationIntent,
   isDistressSignal,
   isHumanEscalationRequest,
+  isLikelyGibberishInput,
   isNoisyInput,
   isRepeatRequest,
   isScopeDriftOrPromptInjection,
@@ -533,11 +534,15 @@ export function createEmptyFacts(): CitizenFacts {
   };
 }
 
-export function createInitialCallState(language: SupportedLanguage = 'en'): CallState {
+export function createInitialCallState(
+  language: SupportedLanguage = 'en',
+  options?: { languageLocked?: boolean },
+): CallState {
   return {
     step: 'IDLE',
     stageNumber: 0,
     language,
+    languageLocked: options?.languageLocked ?? false,
     languageSwitches: [language],
     facts: createEmptyFacts(),
     pendingConfirmation: null,
@@ -564,8 +569,11 @@ export function generateCaseNumber(stateName?: string | null): string {
   return `JS-${code}-${digits}`;
 }
 
-export function startCall(language: SupportedLanguage = 'en'): TurnResult {
-  const base = createInitialCallState(language);
+export function startCall(
+  language: SupportedLanguage = 'en',
+  options?: { languageLocked?: boolean },
+): TurnResult {
+  const base = createInitialCallState(language, options);
   const greeting = pickLocale(PROMPTS.greeting, language);
   const entry: TranscriptEntry = {
     id: makeId('t'),
@@ -589,14 +597,18 @@ export function startCall(language: SupportedLanguage = 'en'): TurnResult {
   };
 }
 
-export function switchCallLanguage(state: CallState, targetLang: SupportedLanguage): CallState {
-  if (state.language === targetLang) return state;
+export function switchCallLanguage(
+  state: CallState,
+  targetLang: SupportedLanguage,
+  lock = true,
+): CallState {
   const switches = state.languageSwitches.includes(targetLang)
     ? state.languageSwitches
     : [...state.languageSwitches, targetLang];
   return {
     ...state,
     language: targetLang,
+    languageLocked: lock,
     languageSwitches: switches,
   };
 }
@@ -1073,9 +1085,12 @@ export function processCallerTurn(
   const sanitized = piiCheck.sanitizedText.trim();
   const nextRedactionCount = state.redactionCount + (piiCheck.redacted ? 1 : 0);
 
-  // 2. Mid-call per-turn language detection
+  // 2. Mid-call per-turn language detection (respecting explicit UI language lock & ignoring gibberish)
   const detectedLang =
-    options?.explicitLanguage ?? detectLanguageFromUtterance(sanitized, state.language);
+    options?.explicitLanguage ??
+    detectLanguageFromUtterance(sanitized, state.language, {
+      languageLocked: state.languageLocked,
+    });
   const languageSwitched = detectedLang !== state.language;
   const updatedSwitches = state.languageSwitches.includes(detectedLang)
     ? state.languageSwitches
@@ -1420,9 +1435,18 @@ export function processCallerTurn(
 
   // 6.6 Mid-Call Open Q&A ("Interrupt & Resume"): Answer caller questions grounded in the 85-scheme catalogue
   // without losing FSM state, then bridge smoothly back to the paused question!
+  // Guard: If there is no '?' and the utterance cleanly answers the active core question (e.g., Q6 documents
+  // in Hindi like "मेरे पास आधार कार्ड और राशन कार्ड है"), never hijack it as mid-call Q&A.
+  const isDirectAnswerForActiveStep =
+    !sanitized.includes('?') &&
+    !state.pendingConfirmation &&
+    CORE_QUESTION_SEQUENCE.includes(state.step) &&
+    buildPendingConfirmationForStep(state.step, sanitized) !== null;
+
   if (
     state.step !== 'DECIDED_WORK_COMPLETE' &&
     state.step !== 'ESCALATED_TO_HUMAN' &&
+    !isDirectAnswerForActiveStep &&
     isMidCallQuestion(sanitized, state.step, Boolean(state.pendingConfirmation))
   ) {
     const qa = answerMidCallQuestionDeterministic(sanitized, detectedLang);
@@ -1657,12 +1681,16 @@ export function processCallerTurn(
 
     if (blockExtracted.length === 0) {
       const currentSlot = fsmStepToDialectSlot(state.step);
+      const gibberish = isLikelyGibberishInput(sanitized);
       const nextCorrectionSource =
-        !piiCheck.redacted && currentSlot && isLearnableSlangPhrase(sanitized, currentSlot)
+        !piiCheck.redacted && !gibberish && currentSlot && isLearnableSlangPhrase(sanitized, currentSlot)
           ? { step: state.step, phrase: sanitized, language: detectedLang }
           : state.pendingCorrectionSource ?? null;
 
-      const msg = `${piiPrefix}${pickLocale(PROMPTS.didNotCatch, detectedLang)} ${getQuestionPrompt(state.step, detectedLang)}`;
+      const stepHint = PROMPTS.stepHints[state.step]
+        ? ` ${pickLocale(PROMPTS.stepHints[state.step], detectedLang)}`
+        : '';
+      const msg = `${piiPrefix}${pickLocale(PROMPTS.didNotCatch, detectedLang)} ${getQuestionPrompt(state.step, detectedLang)}${stepHint}`;
       const agentEntry: TranscriptEntry = {
         id: makeId('t'),
         speaker: 'agent',
@@ -2169,6 +2197,7 @@ export function needsMlUnderstanding(
   if (
     !trimmed ||
     isNoisyInput(trimmed) ||
+    isLikelyGibberishInput(trimmed) ||
     isScopeDriftOrPromptInjection(trimmed) ||
     isClosedSchemeQuery(trimmed) ||
     isHumanEscalationRequest(trimmed) ||
@@ -2202,16 +2231,23 @@ export function needsMlUnderstanding(
     return true;
   }
 
-  // If deterministic context-aware block parser already committed 2+ facts cleanly, skip redundant network call
+  // If deterministic parser already answered the current core step (or built a clean confirmation for it),
+  // skip redundant ML network round-trip so responses stay instant and deterministic.
   const countAnswered = (facts: CitizenFacts) =>
     CORE_QUESTION_SEQUENCE.filter((step) => isStepAnswered(facts, step)).length;
   const prevAnswered = countAnswered(prevState.facts);
   const nextAnswered = countAnswered(firstPass.nextState.facts);
-  if (nextAnswered - prevAnswered >= 2 && !firstPass.nextState.pendingConfirmation) {
+  if (nextAnswered > prevAnswered) {
+    return false;
+  }
+  if (
+    CORE_QUESTION_SEQUENCE.includes(prevState.step) &&
+    firstPass.nextState.pendingConfirmation?.step === prevState.step
+  ) {
     return false;
   }
 
-  // Rich multi-fact sentence (5+ words) during greeting or Q1-Q8 where deterministic parser missed extra facts
+  // Rich multi-fact sentence (5+ words) during greeting or when deterministic parser did not resolve the step
   const wordCount = trimmed.split(/\s+/).length;
   if (
     wordCount >= 5 &&
@@ -2239,8 +2275,9 @@ export function applyMlUnderstanding(
   const sanitized = piiCheck.sanitizedText.trim();
   if (piiCheck.redacted) return null;
 
-  const detectedLang =
-    ml.detectedLanguage ?? detectLanguageFromUtterance(sanitized, state.language);
+  const detectedLang = state.languageLocked
+    ? detectLanguageFromUtterance(sanitized, state.language, { languageLocked: true })
+    : (ml.detectedLanguage ?? detectLanguageFromUtterance(sanitized, state.language));
   const languageSwitched = detectedLang !== state.language;
   const updatedSwitches = state.languageSwitches.includes(detectedLang)
     ? state.languageSwitches
@@ -2847,6 +2884,7 @@ export function applyLiveExtractedFacts(
   const validOccupations = new Set([
     'farmer',
     'wage_worker',
+    'job_seeker',
     'street_vendor',
     'homemaker',
     'artisan',

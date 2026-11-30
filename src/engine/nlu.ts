@@ -80,14 +80,48 @@ const EXPLICIT_SWITCH_PATTERNS: Array<[SupportedLanguage, RegExp]> = [
   ['en', /\b(speak english|in english|english please|switch to english)\b/i],
 ];
 
+export function isLikelyGibberishInput(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return true;
+  // Contains Indic script -> never classify as ASCII gibberish
+  if (/[\u0900-\u0D7F]/.test(trimmed)) return false;
+  // Contains numbers -> could be an age or document count
+  if (/\d/.test(trimmed)) return false;
+  const alphaOnly = trimmed.replace(/[^a-zA-Z]/g, '');
+  if (alphaOnly.length < 18) return false;
+  // Long string with no spaces (e.g. 200-char random keyboard smash)
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  const longestWord = words.reduce((max, w) => Math.max(max, w.replace(/[^a-zA-Z]/g, '').length), 0);
+  if (longestWord >= 24) return true;
+  // Extremely low vowel ratio on long ASCII text
+  const vowels = (alphaOnly.match(/[aeiouAEIOU]/g) ?? []).length;
+  if (alphaOnly.length >= 25 && vowels / alphaOnly.length < 0.14) return true;
+  return false;
+}
+
 export function detectLanguageFromUtterance(
   text: string,
   currentLanguage: SupportedLanguage,
+  options?: { languageLocked?: boolean },
 ): SupportedLanguage {
   const trimmed = text.trim();
   if (!trimmed) return currentLanguage;
 
-  // 1. Explicit Unicode scripts win immediately
+  const lower = trimmed.toLowerCase();
+
+  // 1. Explicit language switch phrases always win (even when locked)
+  for (const [lang, pattern] of EXPLICIT_SWITCH_PATTERNS) {
+    if (pattern.test(lower)) return lang;
+  }
+
+  // If the caller explicitly locked/selected a language from the UI, preserve it
+  // across short English replies, code-mixed words, or gibberish unless an explicit
+  // switch phrase or unambiguous native Indic script in another language is used.
+  if (options?.languageLocked) {
+    return currentLanguage;
+  }
+
+  // 2. Explicit Unicode scripts win immediately when unlocked
   if (TELUGU_SCRIPT_RE.test(trimmed)) return 'te';
   if (TAMIL_SCRIPT_RE.test(trimmed)) return 'ta';
   if (KANNADA_SCRIPT_RE.test(trimmed)) return 'kn';
@@ -100,11 +134,9 @@ export function detectLanguageFromUtterance(
     return MARATHI_DEVANAGARI_RE.test(trimmed) || currentLanguage === 'mr' ? 'mr' : 'hi';
   }
 
-  const lower = trimmed.toLowerCase();
-
-  // 2. Explicit language switch phrases
-  for (const [lang, pattern] of EXPLICIT_SWITCH_PATTERNS) {
-    if (pattern.test(lower)) return lang;
+  // Never switch language on unparseable gibberish / keyboard-smash strings
+  if (isLikelyGibberishInput(trimmed)) {
+    return currentLanguage;
   }
 
   // 3. Romanized Indic tokens (strip official English scheme names like "PM-KISAN" so English stays English)
@@ -545,6 +577,7 @@ export function parseLocation(text: string): ParsedLocation | 'unknown' | null {
 const VALID_OCCUPATIONS = new Set<OccupationOption>([
   'farmer',
   'wage_worker',
+  'job_seeker',
   'street_vendor',
   'homemaker',
   'artisan',
@@ -578,7 +611,17 @@ export function parseOccupation(text: string): OccupationOption | null {
     return 'farmer';
   }
   if (
-    /\b(wage|labour|labor|worker|daily wage|construction|masonry|mason|helper|cleaner|maid|watchman|guard|delivery|driver|auto|rickshaw|cab|taxi|coolie|kooli|mazdoor|majdoor|majdoori|mazdoori|dihadi|shramik|mgnrega|unemployed|jobless|no job|looking for work)\b/i.test(
+    /\b(unemployed|jobless|job\s*seeker|jobseeker|no job|looking for work|seeking work|seeking a job|searching for job|looking for a job|out of work|fresher|berozgar|berojgar|nirudyogi)\b/i.test(
+      lower,
+    ) ||
+    /(बेरोजगार|बेरोज़गार|कोई काम नहीं|नौकरी की तलाश|काम की तलाश|నిరుద్యోగి|ఉద్యోగం లేదు|పని కోసం|வேலையில்லாத|வேலை இல்லை|வேலை தேடுகிறேன்)/.test(
+      text,
+    )
+  ) {
+    return 'job_seeker';
+  }
+  if (
+    /\b(wage|labour|labor|worker|daily wage|construction|masonry|mason|helper|cleaner|maid|watchman|guard|delivery|driver|auto|rickshaw|cab|taxi|coolie|kooli|mazdoor|majdoor|majdoori|mazdoori|dihadi|shramik|mgnrega)\b/i.test(
       lower,
     ) ||
     /(roju\s*kooli|daily\s*coolie|din\s*majdoori)/i.test(lower) ||

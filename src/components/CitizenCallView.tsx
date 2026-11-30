@@ -75,6 +75,7 @@ interface CitizenCallViewProps {
   onToggleMute: () => void;
   onChangeVoicePace: (pace: VoicePace) => void;
   onReplayLast: () => void;
+  onStopSpeaking: () => void;
   onSubmitText: (text: string) => void;
   onRunAcceptanceDemo: () => void;
   onStopDemo: () => void;
@@ -121,6 +122,7 @@ export function CitizenCallView({
   onToggleMute,
   onChangeVoicePace,
   onReplayLast,
+  onStopSpeaking,
   onSubmitText,
   onRunAcceptanceDemo,
   onStopDemo,
@@ -143,8 +145,8 @@ export function CitizenCallView({
   useEffect(() => {
     if (callState.transcript.length === 0) return;
     const box = transcriptBoxRef.current;
-    if (box) {
-      box.scrollTop = box.scrollHeight;
+    if (box && box.scrollHeight > box.clientHeight) {
+      box.scrollTop = box.scrollHeight - box.clientHeight;
     }
   }, [callState.transcript.length]);
 
@@ -237,10 +239,10 @@ export function CitizenCallView({
   const confirmedCount = ledgerItems.filter((item) => item.value !== null).length;
 
   return (
-    <section aria-label="Citizen Voice Call" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-4 sm:py-5">
+    <section aria-label="Citizen Voice Call" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-4 sm:py-5 overflow-x-clip">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT COLUMN: Centered Civic Phone-Call Instrument */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
+        <div className="lg:col-span-7 min-w-0 flex flex-col gap-4">
           <div className="rounded-[20px] bg-[#FCFBF8] border border-[#15181C]/12 p-5 sm:p-6">
             {/* Stage Progress Pill + Prominent 11-Language Selector + Safety Promise */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#15181C]/10 pb-4">
@@ -260,6 +262,11 @@ export function CitizenCallView({
                   value={callState.language}
                   disabled={demoRunning}
                   onChange={(e) => onSwitchLanguage(e.target.value as SupportedLanguage)}
+                  title={
+                    callState.languageLocked
+                      ? 'Language locked to your selection (choose another language anytime)'
+                      : 'Select your preferred spoken language'
+                  }
                   className="rounded-full border border-[#15181C]/18 bg-[#FCFBF8] px-3 py-1 text-xs font-semibold text-[#15181C] hover:bg-[#EAE5DB]/60 focus:outline-none focus:border-[#C85A3A] cursor-pointer"
                 >
                   {SUPPORTED_LANGUAGES.map((lang) => (
@@ -268,6 +275,14 @@ export function CitizenCallView({
                     </option>
                   ))}
                 </select>
+                {callState.languageLocked && (
+                  <span
+                    data-testid="language-locked-indicator"
+                    className="text-[11px] font-medium text-[#1B7A56] whitespace-nowrap"
+                  >
+                    Locked
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2 text-xs text-[#1B7A56] font-medium">
@@ -324,23 +339,35 @@ export function CitizenCallView({
                                       ? 'Hands-free call active — speak naturally anytime'
                                       : 'Type your reply in the box below'}
                     </p>
-                    <h2 className="mt-1.5 text-2xl sm:text-[1.75rem] leading-[1.2] text-[#15181C]">
-                      {isCallComplete && callState.caseNumber
-                        ? `Case ${callState.caseNumber} Confirmed`
-                        : isEscalated
-                          ? 'Transferred to Human Agent Queue'
-                          : callState.pendingConfirmation
-                            ? `Confirm: ${pickLocale(callState.pendingConfirmation.spokenSummary, callState.language)}`
-                            : callState.activeNearMiss && callState.step === 'NEAR_MISS_QUESTION'
-                              ? callState.activeNearMiss.nearMiss
-                                ? pickLocale(callState.activeNearMiss.nearMiss.question, callState.language)
-                                : ''
-                              : lastAgentEntry
-                                ? lastAgentEntry.text.length > 155
-                                  ? `${lastAgentEntry.text.slice(0, 155)}…`
-                                  : lastAgentEntry.text
-                                : 'JanSahayak Voice is ready'}
-                    </h2>
+                    {(() => {
+                      const liveHeadingText =
+                        isCallComplete && callState.caseNumber
+                          ? `Case ${callState.caseNumber} Confirmed`
+                          : isEscalated
+                            ? 'Transferred to Human Agent Queue'
+                            : callState.pendingConfirmation
+                              ? `Confirm: ${pickLocale(callState.pendingConfirmation.spokenSummary, callState.language)}`
+                              : callState.activeNearMiss && callState.step === 'NEAR_MISS_QUESTION'
+                                ? callState.activeNearMiss.nearMiss
+                                  ? pickLocale(callState.activeNearMiss.nearMiss.question, callState.language)
+                                  : ''
+                                : lastAgentEntry
+                                  ? lastAgentEntry.text
+                                  : 'JanSahayak Voice is ready';
+                      const isLongSummary = liveHeadingText.length > 220;
+                      return (
+                        <h2
+                          data-testid="live-agent-heading"
+                          className={
+                            isLongSummary
+                              ? 'mt-2 text-sm sm:text-[0.95rem] font-sans font-normal leading-relaxed text-[#15181C] text-left max-h-[168px] overflow-y-auto civic-scroll rounded-xl bg-[#FCFBF8]/90 border border-[#15181C]/10 px-4 py-3 break-words [overflow-wrap:anywhere]'
+                              : 'mt-1.5 text-xl sm:text-[1.45rem] leading-[1.35] text-[#15181C] break-words [overflow-wrap:anywhere]'
+                          }
+                        >
+                          {liveHeadingText}
+                        </h2>
+                      );
+                    })()}
                   </>
                 )}
 
@@ -498,6 +525,18 @@ export function CitizenCallView({
                   </span>
                 </button>
 
+                {isSpeaking && !muted && (
+                  <button
+                    type="button"
+                    data-testid="stop-speaking-btn"
+                    onClick={onStopSpeaking}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#C85A3A]/35 bg-[#C85A3A]/10 px-3.5 py-3 text-xs font-semibold text-[#C85A3A] hover:bg-[#C85A3A]/18 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                    Stop Voice
+                  </button>
+                )}
+
                 {lastAgentEntry && !muted && (
                   <button
                     type="button"
@@ -534,7 +573,7 @@ export function CitizenCallView({
               <div
                 ref={transcriptBoxRef}
                 data-testid="voice-transcript"
-                className="h-[220px] overflow-y-auto rounded-[12px] bg-[#EAE5DB]/55 border border-[#15181C]/10 p-3.5 space-y-3"
+                className="civic-scroll h-[240px] overflow-y-auto overflow-x-hidden rounded-[12px] bg-[#EAE5DB]/55 border border-[#15181C]/10 px-3.5 py-4 space-y-3"
               >
                 {callState.transcript.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#4D535E] px-4">
@@ -616,7 +655,7 @@ export function CitizenCallView({
                         </div>
 
                         <div
-                          className={`max-w-[92%] rounded-[12px] px-3.5 py-2.5 text-sm leading-relaxed ${
+                          className={`max-w-[92%] min-w-0 rounded-[12px] px-3.5 py-2.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere] ${
                             isAgent
                               ? 'bg-[#FCFBF8] text-[#15181C] border border-[#15181C]/10'
                               : entry.badge === 'redacted'
@@ -624,7 +663,7 @@ export function CitizenCallView({
                                 : 'bg-[#15181C] text-[#FCFBF8]'
                           }`}
                         >
-                          <p>{entry.text}</p>
+                          <p className="break-words [overflow-wrap:anywhere]">{entry.text}</p>
                           {entry.sources && entry.sources.length > 0 && (
                             <div
                               data-testid="grounding-sources"
@@ -859,7 +898,7 @@ export function CitizenCallView({
         </div>
 
         {/* RIGHT COLUMN: Archival Live Case Folio & Decided Work Sheet */}
-        <aside aria-label="Live Case Folio" className="lg:col-span-5 space-y-5">
+        <aside aria-label="Live Case Folio" className="lg:col-span-5 min-w-0 space-y-5">
           {/* Decided Work Summary Banner once Stage 5 finishes */}
           {isCallComplete && callState.assignedAgent && callState.caseNumber && (
             <div
@@ -867,7 +906,7 @@ export function CitizenCallView({
               className="rounded-[20px] bg-[#FCFBF8] border border-[#1B7A56]/35 p-5 sm:p-6"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1B7A56]">
-                <span>Stage 5 Complete · Decided Work Fixed</span>
+                <span>Stage 5/6 · Decided Work Fixed</span>
                 <span className="tabular-mono text-[#15181C]">{callState.caseNumber}</span>
               </div>
 

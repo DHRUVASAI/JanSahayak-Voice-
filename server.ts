@@ -277,6 +277,15 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '256kb' }));
 
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({
+      ok: true,
+      service: 'jansahayak-voice',
+      zeroKeyReady: true,
+      optionalAiConfigured: getGeminiClient() !== null,
+    });
+  });
+
   app.get('/api/tts/status', (_req, res) => {
     const available = getGeminiClient() !== null;
     res.status(200).json({
@@ -759,7 +768,7 @@ Caller's spoken utterance (already PII-redacted): "${utterance}"${dialectBlock}$
 
 OUTPUT FORMAT (STRICT TWO-LINE PROTOCOL — NO MARKDOWN):
 Line 1: SPEECH: <Only if the caller asked a question (e.g. "Is this free?", "Will I lose my ration card?", "How much does IGNOAPS give?", "Why do you need my village?"), write a warm, grounded 1-2 sentence answer in ${langName} ending with a period. Otherwise leave blank after SPEECH:>
-Line 2: JSON: <compact single-line JSON with "intent" ("answer"|"confirm"|"deny"|"correction"|"unknown"|"human"|"repeat"|"question"|"unclear"), "detectedLanguage" ("en"|"hi"|"te"|"ta"|"kn"|"ml"|"mr"|"bn"|"gu"|"pa"|"or"), and ONLY the extracted fields actually mentioned by the caller from: age (1-110), gender ("male"|"female"|"other"|"prefer_not_to_say"), village, district, state, occupation ("farmer"|"wage_worker"|"street_vendor"|"homemaker"|"artisan"|"small_business"|"student"|"senior_retired"), incomeBand ("low"|"medium"|"higher"|"unknown"), documents (array of "aadhaar"|"ration_card"|"bank_account"|"land_papers"|"job_card"|"e_shram"|"ayushman"|"lpg"|"none"), disabilityUdid ("yes"|"no"|"unknown"), category ("sc"|"st"|"obc"|"minority"|"general"|"prefer_not_to_say"|"unknown"), nearMissAnswer ("yes"|"no"|"unknown")>
+Line 2: JSON: <compact single-line JSON with "intent" ("answer"|"confirm"|"deny"|"correction"|"unknown"|"human"|"repeat"|"question"|"unclear"), "detectedLanguage" ("en"|"hi"|"te"|"ta"|"kn"|"ml"|"mr"|"bn"|"gu"|"pa"|"or"), and ONLY the extracted fields actually mentioned by the caller from: age (1-110), gender ("male"|"female"|"other"|"prefer_not_to_say"), village, district, state, occupation ("farmer"|"wage_worker"|"job_seeker"|"street_vendor"|"homemaker"|"artisan"|"small_business"|"student"|"senior_retired"), incomeBand ("low"|"medium"|"higher"|"unknown"), documents (array of "aadhaar"|"ration_card"|"bank_account"|"land_papers"|"job_card"|"e_shram"|"ayushman"|"lpg"|"none"), disabilityUdid ("yes"|"no"|"unknown"), category ("sc"|"st"|"obc"|"minority"|"general"|"prefer_not_to_say"|"unknown"), nearMissAnswer ("yes"|"no"|"unknown")>
 
 RULES:
 - Extract ALL facts mentioned in one utterance across multiple questions (including regional slang like polam pani, kheti, roju kooli, bandi, thela, intlo unta, saath ke upar, aravai rendu). Omit unmentioned keys completely!

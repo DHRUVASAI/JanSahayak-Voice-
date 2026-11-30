@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "jansahayak-voice",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:qa": "tsx --test tests/gemini-upgrades.test.ts tests/interactive-dialect.test.ts tests/combinatorial.test.ts scripts/qa-suite.test.ts src/engine/fsm.test.ts src/engine/analytics.test.ts"
+    "test:qa": "tsx --test tests/qa-report-fixes.test.ts tests/gemini-upgrades.test.ts tests/interactive-dialect.test.ts tests/combinatorial.test.ts scripts/qa-suite.test.ts src/engine/fsm.test.ts src/engine/analytics.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -32,7 +32,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",

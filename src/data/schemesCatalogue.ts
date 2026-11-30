@@ -99,7 +99,13 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'ఆశా కార్డు మరియు బ్యాంకు ఖాతాను జేఎస్వై సహాయానికి అనుసంధానించడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account', 'ration_card'],
-    eligibility: { genders: ['female'], minAge: 18, maxAge: 45, incomeBands: ['low'] },
+    eligibility: {
+      genders: ['female'],
+      minAge: 21,
+      maxAge: 45,
+      occupations: ['homemaker', 'farmer', 'wage_worker', 'artisan', 'street_vendor', 'small_business'],
+      incomeBands: ['low'],
+    },
   },
   {
     id: 'nikshay-poshan',
@@ -422,7 +428,12 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'బ్యాంక్ మిత్ర లేదా పోస్ట్ ఆఫీస్ ఖాతా ద్వారా అటల్ పెన్షన్‌లో నమోదు చేయడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account'],
-    eligibility: { minAge: 18, maxAge: 40, incomeBands: ['low', 'medium'] },
+    eligibility: {
+      minAge: 18,
+      maxAge: 40,
+      occupations: ['farmer', 'wage_worker', 'job_seeker', 'street_vendor', 'homemaker', 'artisan', 'small_business'],
+      incomeBands: ['low', 'medium'],
+    },
     deadlineNote: {
       en: 'APY entry closes at age 40 — enrol early for lower monthly contributions.',
       hi: 'अटल पेंशन योजना में प्रवेश 40 वर्ष की आयु तक ही खुलता है — जल्दी जुड़ें।',
@@ -690,7 +701,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'గ్రామ పంచాయతీ జాబ్ కార్డు దరఖాస్తు లేదా పునరుద్ధరణ చేసి పని డిమాండ్ నమోదు చేయడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account', 'job_card'],
-    eligibility: { occupations: ['wage_worker', 'farmer', 'homemaker'], incomeBands: ['low'], minAge: 18 },
+    eligibility: { occupations: ['wage_worker', 'job_seeker', 'farmer', 'homemaker'], incomeBands: ['low'], minAge: 18 },
   },
   {
     id: 'e-shram',
@@ -716,7 +727,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
     eligibility: {
       minAge: 16,
       maxAge: 59,
-      occupations: ['wage_worker', 'street_vendor', 'artisan', 'farmer'],
+      occupations: ['wage_worker', 'job_seeker', 'street_vendor', 'artisan', 'farmer'],
       incomeBands: ['low', 'medium'],
     },
   },
@@ -764,7 +775,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'స్కిల్ ఇండియా డిజిటల్‌లో నమోదు చేసి సమీప శిక్షణ కేంద్రం వివరాలు ఇవ్వడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account'],
-    eligibility: { ageBands: ['18_30'], occupations: ['student', 'wage_worker', 'artisan'] },
+    eligibility: { ageBands: ['18_30'], occupations: ['student', 'wage_worker', 'job_seeker', 'artisan'] },
   },
   {
     id: 'ddu-gky',
@@ -787,7 +798,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'జిల్లా గ్రామీణ నైపుణ్య శిక్షణ జాబితాలో పేరు నమోదు చేయడం.',
     },
     requiredPapers: ['aadhaar', 'ration_card'],
-    eligibility: { minAge: 18, maxAge: 35, incomeBands: ['low'], occupations: ['student', 'wage_worker'] },
+    eligibility: { minAge: 18, maxAge: 35, incomeBands: ['low'], occupations: ['student', 'wage_worker', 'job_seeker'] },
   },
   {
     id: 'naps-nats',
@@ -810,7 +821,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'విద్యా ధ్రువపత్రాలతో అప్రెంటిస్‌షిప్ పోర్టల్‌లో ప్రొఫైల్ సృష్టించడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account'],
-    eligibility: { ageBands: ['18_30'], occupations: ['student'] },
+    eligibility: { ageBands: ['18_30'], occupations: ['student', 'job_seeker'] },
   },
 
   // =========================================================================
@@ -860,7 +871,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'బ్యాంక్ మిత్రతో కలిసి ముద్ర రుణ దరఖాస్తు సిద్ధం చేయడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account'],
-    eligibility: { occupations: ['small_business', 'artisan', 'street_vendor'], minAge: 18 },
+    eligibility: { occupations: ['small_business', 'artisan', 'street_vendor', 'job_seeker'], minAge: 18 },
   },
   {
     id: 'pmegp',
@@ -883,7 +894,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'ప్రాజెక్ట్ నివేదిక సిద్ధం చేసి కేవీఐసీ పోర్టల్‌లో నమోదు చేయడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account'],
-    eligibility: { occupations: ['small_business', 'artisan'], minAge: 18 },
+    eligibility: { occupations: ['small_business', 'artisan', 'job_seeker'], minAge: 18 },
   },
   {
     id: 'stand-up-india',
@@ -956,7 +967,13 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'అంగన్‌వాడీ ఎంసీపీ కార్డు తనిఖీ చేసి పీఎంఎంవీవై దరఖాస్తు నమోదు చేయడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account', 'ration_card'],
-    eligibility: { genders: ['female'], minAge: 18, maxAge: 45, incomeBands: ['low', 'medium'] },
+    eligibility: {
+      genders: ['female'],
+      minAge: 21,
+      maxAge: 45,
+      occupations: ['homemaker', 'farmer', 'wage_worker', 'artisan', 'street_vendor', 'small_business'],
+      incomeBands: ['low', 'medium'],
+    },
   },
   {
     id: 'sukanya-samriddhi',
@@ -2088,7 +2105,14 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'స్థానిక ఏఎన్‌ఎం ద్వారా పీహెచ్‌సీ నమోదును ధ్రువీకరించడం.',
     },
     requiredPapers: ['aadhaar', 'ration_card'],
-    eligibility: { states: ['telangana'], genders: ['female'], minAge: 18, maxAge: 42, incomeBands: ['low'] },
+    eligibility: {
+      states: ['telangana'],
+      genders: ['female'],
+      minAge: 21,
+      maxAge: 42,
+      occupations: ['homemaker', 'farmer', 'wage_worker', 'artisan', 'street_vendor', 'small_business'],
+      incomeBands: ['low'],
+    },
   },
   {
     id: 'tg-task-skill-youth',
@@ -2111,7 +2135,7 @@ export const SCHEMES_CATALOGUE: SchemeDefinition[] = [
       te: 'తెలంగాణ స్కిల్ పోర్టల్‌లో నమోదు చేసి సమీప శిక్షణ కేంద్రానికి అనుసంధానించడం.',
     },
     requiredPapers: ['aadhaar', 'bank_account'],
-    eligibility: { states: ['telangana'], ageBands: ['18_30'], occupations: ['student', 'wage_worker'] },
+    eligibility: { states: ['telangana'], ageBands: ['18_30'], occupations: ['student', 'wage_worker', 'job_seeker'] },
   },
 ];
 

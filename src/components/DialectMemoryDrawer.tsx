@@ -32,6 +32,7 @@ const QUICK_VALUES_BY_SLOT: Partial<Record<DialectSlot, string[]>> = {
   occupation: [
     'farmer',
     'wage_worker',
+    'job_seeker',
     'street_vendor',
     'homemaker',
     'artisan',
@@ -258,7 +259,13 @@ export function DialectMemoryDrawer({
               {item.source !== 'seed' && (
                 <button
                   type="button"
-                  onClick={() => onDeleteMapping(item.id)}
+                  onClick={() => {
+                    onDeleteMapping(item.id);
+                    setFeedback({
+                      type: 'ok',
+                      text: `Removed "${item.phrase}" from Dialect Memory.`,
+                    });
+                  }}
                   aria-label={`Remove learned phrase ${item.phrase}`}
                   className="text-[#4D535E] hover:text-[#C85A3A] transition-colors cursor-pointer"
                 >

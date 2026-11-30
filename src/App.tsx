@@ -114,6 +114,9 @@ function normalizeForSpeechCompare(text: string): string {
 }
 
 export default function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+  );
   const [activeView, setActiveView] = useState<ActiveView>('citizen');
   const [callState, setCallState] = useState<CallState>(() => createInitialCallState('en'));
   const [cases, setCases] = useState<HandoffCase[]>(() => loadCases());
@@ -342,7 +345,23 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [activeView]);
+  }, [activeView, currentPath]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateHome = useCallback((view: ActiveView = 'citizen') => {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+      setCurrentPath('/');
+    }
+    setActiveView(view);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -418,6 +437,17 @@ export default function App() {
     if (!lastAgent) return;
     speakUtterance(lastAgent.text, lastAgent.language);
   }, [speakUtterance]);
+
+  const handleStopSpeaking = useCallback(() => {
+    activeSpeechStreamRef.current?.cancel();
+    activeSpeechStreamRef.current = null;
+    stopSpeaking();
+    isSpeakingRef.current = false;
+    setIsSpeaking(false);
+    if (isCallStateLive(callStateRef.current) && !micMutedRef.current && !demoRunningRef.current) {
+      scheduleHandsFreeResume(150);
+    }
+  }, [scheduleHandsFreeResume]);
 
   const applyTurnResult = useCallback(
     (result: ReturnType<typeof processCallerTurn>, options?: { silentSpeech?: boolean }) => {
@@ -604,7 +634,9 @@ export default function App() {
     setMicMuted(false);
     micMutedRef.current = false;
     setMicNotice(null);
-    const res = startCall(callStateRef.current.language);
+    const res = startCall(callStateRef.current.language, {
+      languageLocked: callStateRef.current.languageLocked,
+    });
     applyTurnResult(res);
   }, [applyTurnResult, clearDemoTimers, startLiveAiVoiceCall]);
 
@@ -629,7 +661,9 @@ export default function App() {
     stopSpeaking();
     isSpeakingRef.current = false;
     setIsSpeaking(false);
-    const fresh = createInitialCallState(callStateRef.current.language);
+    const fresh = createInitialCallState(callStateRef.current.language, {
+      languageLocked: callStateRef.current.languageLocked,
+    });
     setCallState(fresh);
     callStateRef.current = fresh;
   }, [clearDemoTimers, stopAudioCapture]);
@@ -681,7 +715,9 @@ export default function App() {
         setMicNotice(null);
 
         if (current.step === 'IDLE') {
-          const started = startCall(current.language);
+          const started = startCall(current.language, {
+            languageLocked: current.languageLocked,
+          });
           applyTurnResult(started);
           return;
         }
@@ -1019,7 +1055,7 @@ export default function App() {
         caller: `Switch to ${LANGUAGE_LABELS[lang]}`,
         agent: `Switched to ${LANGUAGE_LABELS[lang]}. Please continue.`,
       };
-      const switchedState = switchCallLanguage(current, lang);
+      const switchedState = switchCallLanguage(current, lang, true);
 
       const now = new Date().toISOString();
       const updated: CallState = {
@@ -1151,9 +1187,10 @@ export default function App() {
   }, []);
 
   const openEscalationsCount = queue.filter((t) => !t.resolved).length;
+  const isUnknownRoute = currentPath !== '/' && currentPath !== '/index.html';
 
   return (
-    <div className="min-h-screen bg-[#F4F1EA] text-[#15181C] flex flex-col">
+    <div className="min-h-screen bg-[#F4F1EA] text-[#15181C] flex flex-col overflow-x-clip">
       {/* Static 2% opacity SVG paper-grain overlay */}
       <div className="paper-grain-overlay" aria-hidden="true" />
 
@@ -1163,7 +1200,7 @@ export default function App() {
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
-            onClick={() => setActiveView('citizen')}
+            onClick={() => navigateHome('citizen')}
             className="font-editorial text-xl sm:text-[1.65rem] leading-none tracking-tight text-[#15181C] whitespace-nowrap shrink-0 cursor-pointer"
           >
             JanSahayak Voice
@@ -1176,10 +1213,10 @@ export default function App() {
           >
             <button
               type="button"
-              onClick={() => setActiveView('citizen')}
-              aria-current={activeView === 'citizen' ? 'page' : undefined}
+              onClick={() => navigateHome('citizen')}
+              aria-current={!isUnknownRoute && activeView === 'citizen' ? 'page' : undefined}
               className={`flex-1 sm:flex-none rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeView === 'citizen'
+                !isUnknownRoute && activeView === 'citizen'
                   ? 'bg-[#FCFBF8] text-[#15181C] shadow-xs'
                   : 'text-[#4D535E] hover:text-[#15181C]'
               }`}
@@ -1188,10 +1225,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveView('agent')}
-              aria-current={activeView === 'agent' ? 'page' : undefined}
+              onClick={() => navigateHome('agent')}
+              aria-current={!isUnknownRoute && activeView === 'agent' ? 'page' : undefined}
               className={`flex-1 sm:flex-none rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeView === 'agent'
+                !isUnknownRoute && activeView === 'agent'
                   ? 'bg-[#FCFBF8] text-[#15181C] shadow-xs'
                   : 'text-[#4D535E] hover:text-[#15181C]'
               }`}
@@ -1200,10 +1237,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveView('queue')}
-              aria-current={activeView === 'queue' ? 'page' : undefined}
+              onClick={() => navigateHome('queue')}
+              aria-current={!isUnknownRoute && activeView === 'queue' ? 'page' : undefined}
               className={`flex-1 sm:flex-none rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeView === 'queue'
+                !isUnknownRoute && activeView === 'queue'
                   ? 'bg-[#FCFBF8] text-[#15181C] shadow-xs'
                   : 'text-[#4D535E] hover:text-[#15181C]'
               }`}
@@ -1216,7 +1253,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setActiveView('citizen');
+              navigateHome('citizen');
               handleNewCall();
             }}
             className="order-2 sm:order-3 inline-flex items-center justify-center rounded-xl border border-[#15181C]/15 bg-[#FCFBF8] px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs font-semibold text-[#15181C] hover:bg-[#EAE5DB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -1228,78 +1265,118 @@ export default function App() {
 
       {/* Main Active Workspace */}
       <main className="flex-1">
-        {activeView === 'citizen' && (
-          <CitizenCallView
-            callState={callState}
-            isListening={isListening}
-            isSpeaking={isSpeaking}
-            isProcessing={isProcessing}
-            voiceLevel={voiceLevel}
-            voiceDetected={voiceDetected}
-            voicePace={voicePace}
-            activeVoiceLabel={
-              callMode === 'live' && liveStatus === 'connected'
-                ? 'Gemini Live Native Voice (Real-Time Barge-In)'
-                : getActiveIndianVoiceLabel(
-                    callState.language,
-                    aiCapabilities.hdIndianVoiceAvailable,
-                  )
-            }
-            aiCapabilities={aiCapabilities}
-            callMode={callMode}
-            liveStatus={liveStatus}
-            isRecordingClip={isRecordingClip}
-            isTranscribingClip={isTranscribingClip}
-            interimTranscript={interimTranscript}
-            muted={speakerMuted}
-            micMuted={micMuted}
-            micNotice={micNotice}
-            demoRunning={demoRunning}
-            onChangeCallMode={(mode) => {
-              setCallMode(mode);
-              callModeRef.current = mode;
-            }}
-            onToggleRecordClip={handleToggleRecordClip}
-            onStartCall={handleStartCall}
-            onNewCall={handleNewCall}
-            onToggleMicMute={handleToggleMicMute}
-            onToggleMute={handleToggleSpeakerMute}
-            onChangeVoicePace={setVoicePace}
-            onReplayLast={handleReplayLast}
-            onSubmitText={handleSubmitCallerInput}
-            onRunAcceptanceDemo={handleRunAcceptanceDemo}
-            onStopDemo={clearDemoTimers}
-            onSimulateNoise={handleSimulateNoise}
-            onSwitchLanguage={handleSwitchLanguage}
-            onRequestHuman={handleRequestHuman}
-            onOpenAgentViewForVillage={(villageKey) => {
-              setSelectedVillage(villageKey);
-              setActiveView('agent');
-            }}
-            onOpenHumanQueue={() => setActiveView('queue')}
-            dialectMappings={dialectMappings}
-            onTeachDialectSlang={handleTeachDialectSlang}
-            onDeleteDialectMapping={handleDeleteDialectMapping}
-            onExportDialectJsonl={handleExportDialectJsonl}
-          />
-        )}
+        {isUnknownRoute ? (
+          <section
+            aria-label="Page Not Found"
+            data-testid="not-found-view"
+            className="mx-auto max-w-[640px] px-4 sm:px-6 py-16 sm:py-24"
+          >
+            <div className="rounded-[20px] bg-[#FCFBF8] border border-[#15181C]/12 p-7 sm:p-9 text-center">
+              <p className="tabular-mono text-xs font-semibold uppercase tracking-wider text-[#C85A3A]">
+                404 · Page Not Found
+              </p>
+              <h1 className="mt-2 text-3xl sm:text-4xl text-[#15181C]">
+                We couldn&rsquo;t find that page.
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-[#4D535E]">
+                The address <span className="tabular-mono font-medium text-[#15181C]">{currentPath}</span> does not exist in JanSahayak Voice. You can return straight to the free Citizen Call desk to check eligible government schemes.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  data-testid="not-found-home-btn"
+                  onClick={() => navigateHome('citizen')}
+                  className="inline-flex items-center justify-center rounded-full bg-[#C85A3A] px-6 py-3 text-sm font-semibold text-[#FCFBF8] hover:bg-[#B44D2F] transition-colors cursor-pointer"
+                >
+                  Return to Citizen Call
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateHome('agent')}
+                  className="inline-flex items-center justify-center rounded-full border border-[#15181C]/15 bg-[#FCFBF8] px-5 py-3 text-xs font-semibold text-[#15181C] hover:bg-[#EAE5DB] transition-colors cursor-pointer"
+                >
+                  Open Local Agent Desk
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <>
+            {activeView === 'citizen' && (
+              <CitizenCallView
+                callState={callState}
+                isListening={isListening}
+                isSpeaking={isSpeaking}
+                isProcessing={isProcessing}
+                voiceLevel={voiceLevel}
+                voiceDetected={voiceDetected}
+                voicePace={voicePace}
+                activeVoiceLabel={
+                  callMode === 'live' && liveStatus === 'connected'
+                    ? 'Gemini Live Native Voice (Real-Time Barge-In)'
+                    : getActiveIndianVoiceLabel(
+                        callState.language,
+                        aiCapabilities.hdIndianVoiceAvailable,
+                      )
+                }
+                aiCapabilities={aiCapabilities}
+                callMode={callMode}
+                liveStatus={liveStatus}
+                isRecordingClip={isRecordingClip}
+                isTranscribingClip={isTranscribingClip}
+                interimTranscript={interimTranscript}
+                muted={speakerMuted}
+                micMuted={micMuted}
+                micNotice={micNotice}
+                demoRunning={demoRunning}
+                onChangeCallMode={(mode) => {
+                  setCallMode(mode);
+                  callModeRef.current = mode;
+                }}
+                onToggleRecordClip={handleToggleRecordClip}
+                onStartCall={handleStartCall}
+                onNewCall={handleNewCall}
+                onToggleMicMute={handleToggleMicMute}
+                onToggleMute={handleToggleSpeakerMute}
+                onChangeVoicePace={setVoicePace}
+                onReplayLast={handleReplayLast}
+                onStopSpeaking={handleStopSpeaking}
+                onSubmitText={handleSubmitCallerInput}
+                onRunAcceptanceDemo={handleRunAcceptanceDemo}
+                onStopDemo={clearDemoTimers}
+                onSimulateNoise={handleSimulateNoise}
+                onSwitchLanguage={handleSwitchLanguage}
+                onRequestHuman={handleRequestHuman}
+                onOpenAgentViewForVillage={(villageKey) => {
+                  setSelectedVillage(villageKey);
+                  setActiveView('agent');
+                }}
+                onOpenHumanQueue={() => setActiveView('queue')}
+                dialectMappings={dialectMappings}
+                onTeachDialectSlang={handleTeachDialectSlang}
+                onDeleteDialectMapping={handleDeleteDialectMapping}
+                onExportDialectJsonl={handleExportDialectJsonl}
+              />
+            )}
 
-        {activeView === 'agent' && (
-          <LocalAgentView
-            cases={cases}
-            selectedVillage={selectedVillage}
-            onSelectVillage={setSelectedVillage}
-            onUpdateStatus={handleUpdateCaseStatus}
-            onPlayVoiceUpdate={handlePlayVoiceUpdate}
-            onExportAuditLog={handleExportAuditLog}
-          />
-        )}
+            {activeView === 'agent' && (
+              <LocalAgentView
+                cases={cases}
+                selectedVillage={selectedVillage}
+                onSelectVillage={setSelectedVillage}
+                onUpdateStatus={handleUpdateCaseStatus}
+                onPlayVoiceUpdate={handlePlayVoiceUpdate}
+                onExportAuditLog={handleExportAuditLog}
+              />
+            )}
 
-        {activeView === 'queue' && (
-          <HumanQueueView
-            tickets={queue}
-            onToggleResolved={handleToggleEscalationResolved}
-          />
+            {activeView === 'queue' && (
+              <HumanQueueView
+                tickets={queue}
+                onToggleResolved={handleToggleEscalationResolved}
+              />
+            )}
+          </>
         )}
       </main>
 

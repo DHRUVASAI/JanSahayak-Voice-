@@ -20,6 +20,7 @@ export type GenderOption = 'male' | 'female' | 'other' | 'unknown';
 export type OccupationOption =
   | 'farmer'
   | 'wage_worker'
+  | 'job_seeker'
   | 'street_vendor'
   | 'homemaker'
   | 'artisan'
@@ -268,6 +269,7 @@ export interface CallState {
   step: FsmStep;
   stageNumber: CallStageNumber;
   language: SupportedLanguage;
+  languageLocked?: boolean;
   languageSwitches: SupportedLanguage[];
   facts: CitizenFacts;
   pendingConfirmation: PendingConfirmation | null;
