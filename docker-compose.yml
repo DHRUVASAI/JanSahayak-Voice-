@@ -1,0 +1,19 @@
+services:
+  jansahayak-voice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      # Optional: app runs 100% deterministically with zero API keys when unset
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_NLU_MODEL=${GEMINI_NLU_MODEL:-}
+      - GEMINI_SEARCH_MODEL=${GEMINI_SEARCH_MODEL:-}
+      - GEMINI_TTS_MODEL=${GEMINI_TTS_MODEL:-}
+      - GEMINI_TRANSCRIBE_MODEL=${GEMINI_TRANSCRIBE_MODEL:-}
+      - GEMINI_LIVE_MODEL=${GEMINI_LIVE_MODEL:-}
+      - APP_URL=${APP_URL:-http://localhost:3000}
+    restart: unless-stopped

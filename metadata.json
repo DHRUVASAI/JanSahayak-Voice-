@@ -1,0 +1,6 @@
+{
+  "name": "JanSahayak Voice",
+  "description": "Multilingual rural welfare voice mediator connecting Indian citizens to eligible government schemes and verified local village agents.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
