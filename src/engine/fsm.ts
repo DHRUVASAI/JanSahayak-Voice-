@@ -346,7 +346,7 @@ const EXPLICIT_DOC_SIGNAL_RE =
   /(aadhaar|aadhar|adhar|ration|white card|bpl card|bank|passbook|land|pattadar|patta|dharani|job card|nrega|mgnrega|e-shram|eshram|ayushman|aarogyasri|lpg|gas|cylinder|no documents|no papers|no card|आधार|राशन|बैंक|ज़मीन|जमीन|ఆధార్|రేషన్|బ్యాంకు|భూమి)/i;
 
 const EXPLICIT_DISABILITY_SIGNAL_RE =
-  /(disab|udid|handicap|divyang|दिव्यांग|దివ్యాంగ|అంగవైకల్యం)/i;
+  /(disab|udid|handicap|divyang|viklang|दिव्यांग|विकलांग|अपाहिज|अपंग|దివ్యాంగ|అంగవైకల్యం|மாற்றுத்திறனாளி|அங்கவீன|ಅಂಗವಿಕಲ|ഭിന്നശേഷി|প্রতিবন্ধী|દિવ્યાંગ|ਅਪਾਹਜ|ଦିବ୍ୟାଙ୍ଗ)/i;
 
 const EXPLICIT_AFFIRMATIVE_MARKER_RE =
   /\b(yes|yeah|yep|yup|sure|definitely|absolutely|certainly|correctly|of course|haan|haanji|hanji|bilkul|pakka|avunu|avunandi|aam|amaam|howdu|houdu|hoy|hya)\b/i;
@@ -416,9 +416,18 @@ function extractOpportunisticFact(step: FsmStep, sanitizedText: string): Extract
       if (!EXPLICIT_DISABILITY_SIGNAL_RE.test(sanitizedText)) return null;
       const lower = sanitizedText.toLowerCase();
       const hasNegation =
-        /\b(no|not|without|don't have|dont have|none|nahi|nahin|ledu|ledhu|illai|illa)\s+(?:a\s+|any\s+)?(?:disab|udid|handicap|divyang)/i.test(
+        /\b(no|not|without|don't have|dont have|none|nahi|nahin|ledu|ledhu|illai|illa|naahi)\s+(?:a\s+|any\s+)?(?:disab|udid|handicap|divyang|viklang)/i.test(
           lower,
-        ) || /(?:disab|udid|divyang)[^,.!?]{0,18}\b(no|none|nahi|ledu|illai|illa)\b/i.test(lower);
+        ) ||
+        /(?:disab|udid|handicap|divyang|viklang)[^,.!?।॥]{0,24}\b(no|none|not|nahi|nahin|ledu|ledhu|illai|illa|naahi)\b/i.test(
+          lower,
+        ) ||
+        /(?:कोई\s+|नहीं[,\s]+(?:कोई\s+)?)?(?:दिव्यांग|विकलांग|अपाहिज|अपंग|దివ్యాంగ|అంగవైకల్యం|மாற்றுத்திறனாளி|அங்கவீன|ಅಂಗವಿಕಲ|ഭിന്നശേഷി|প্রতিবন্ধী|દિવ્યાંગ|ਅਪਾਹਜ|ଦିବ୍ୟାଙ୍ଗ)[^,.!?।॥]{0,24}(?:नहीं|नही|ना|नाही|లేదు|కాదు|இல்லை|ಇಲ್ಲ|ഇല്ല|না|ના|ਨਹੀਂ|ନା)/u.test(
+          sanitizedText,
+        ) ||
+        /(?:नहीं|नही|ना|नाही|లేదు|కాదు|இல்லை|ಇಲ್ಲ|ഇല്ല|না|ના|ਨਹੀਂ|ନା)[^,.!?।॥]{0,20}(?:दिव्यांग|विकलांग|अपाहिज|अपंग|దివ్యాంగ|అంగవైకల్యం|மாற்றுத்திறனாளி|அங்கவீன|ಅಂಗವಿಕಲ|ഭിന്നശേഷി|প্রতিবন্ধী|દિવ્યાંગ|ਅਪਾਹਜ|ଦିବ୍ୟାଙ୍ଗ)/u.test(
+          sanitizedText,
+        );
       const val = hasNegation ? 'no' : 'yes';
       return {
         step,

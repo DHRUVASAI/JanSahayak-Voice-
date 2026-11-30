@@ -12,7 +12,7 @@ It **never** asks for, accepts, or stores Aadhaar numbers, OTPs, or bank account
 
 - **85 active schemes** — 100% reachable across 15 Central categories + Telangana state schemes; closed schemes like `PMGDISHA` (closed March 2024) are permanently excluded and blocked.
 - **2,304 citizen profiles swept** — Full Cartesian combinatorial test suite passes with **0 crashes, 0 duplicates, and 0 mutual-exclusion violations** (`0–40` matches, `12.64` avg; spoken shortlist capped to top 8–15 highest-impact schemes while attaching the full matched list to the agent handoff file).
-- **41/41 automated QA & guardrail tests passing** — Covering `SUB-02`, `FUNC-01..08`, `VOX-02..06`, `SEC-01..04`, `DAT-01..04`, combinatorial invariants, slang-tolerant multi-slot NLU, mid-call open Q&A, live Dialect Memory learning, PII-free `.jsonl` export, and live QA regression fixes.
+- **43/43 automated QA & guardrail tests passing** — Covering `SUB-02`, `FUNC-01..08`, `VOX-02..06`, `SEC-01..04`, `DAT-01..04`, combinatorial invariants, slang-tolerant multi-slot NLU, mid-call open Q&A, live Dialect Memory learning, PII-free `.jsonl` export, and live QA regression fixes.
 - **Two voice modes + zero-key resilience**:
   - **Default Guided 7-Stage Call** — Works 100% out of the box with zero API keys using browser Web Speech API, deterministic multilingual FSM, live online **Dialect Memory** learning + PII-free `.jsonl` training export, and grounded 85-scheme mid-call Q&A.
   - **Optional Gemini Upgrades** — Automatically activates **Live AI Voice** (real-time full-duplex barge-in + tool calling), **HD Audio Transcription** (noisy rural audio & dialect hints), **Google Search Grounding** (live verified citations), and **HD Indian Studio Streaming TTS** when `GEMINI_API_KEY` is configured — with automatic zero-key fallback if unset or rate-limited.
@@ -57,7 +57,7 @@ All core voice flows, deterministic 7-stage FSM, multilingual NLU, Dialect Memor
 
 ## Automated Hackathon QA Suite (`npm run test:qa`)
 
-Run all **41/41** automated verification tests locally:
+Run all **43/43** automated verification tests locally:
 
 ```bash
 npm run test:qa

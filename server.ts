@@ -239,7 +239,7 @@ const RECORD_CALLER_FACTS_TOOL: FunctionDeclaration = {
       occupation: {
         type: Type.STRING,
         description:
-          'One of: farmer, wage_worker, street_vendor, homemaker, artisan, small_business, student, senior_retired',
+          'One of: farmer, wage_worker, job_seeker, street_vendor, homemaker, artisan, small_business, student, senior_retired',
       },
       incomeBand: {
         type: Type.STRING,
@@ -621,7 +621,7 @@ Active language: ${language || 'en'} (${langName})
 Caller's spoken utterance (already PII-redacted): "${utterance}"${dialectBlock}${groundedQaBlock}
 
 CRITICAL RULES:
-- Accept ANY natural phrasing, regional slang, Hinglish/Tenglish/Tanglish, number words ("forty five", "pachas", "aravai rendu", "saath ke upar" -> 62), indirect answers ("polam pani" / "kheti" / "vyavasayam" / "hal chalata hoon" -> farmer, "coolie" / "majdoori" / "roju kooli" / "I drive an auto" -> wage_worker, "thela" / "bandi" -> street_vendor, "intlo unta" / "ghar sambhalti" -> homemaker, "we are poor / BPL / struggling" -> low, "I'm retired / old" -> senior_retired, "I stitch clothes / tailor / carpenter / weaver" -> artisan, "I study in college" -> student, "no documents" -> none).
+- Accept ANY natural phrasing, regional slang, Hinglish/Tenglish/Tanglish, number words ("forty five", "pachas", "aravai rendu", "saath ke upar" -> 62), indirect answers ("polam pani" / "kheti" / "vyavasayam" / "hal chalata hoon" -> farmer, "unemployed" / "jobless" / "looking for work" / "seeking a job" / "berozgar" / "nirudyogi" -> job_seeker [NOT wage_worker], "coolie" / "majdoori" / "roju kooli" / "I drive an auto" -> wage_worker, "thela" / "bandi" -> street_vendor, "intlo unta" / "ghar sambhalti" -> homemaker, "we are poor / BPL / struggling" -> low, "I'm retired / old" -> senior_retired, "I stitch clothes / tailor / carpenter / weaver" -> artisan, "I study in college" -> student, "no documents" -> none).
 - If the caller gives MULTIPLE facts in one sentence (e.g. "arre anna, naaku 62 years, Gajwel lo polam pani chestha, ration card undi"), extract ALL of them!
 - If awaitingConfirmation is true:
   - Any agreement ("yes", "okay", "ok", "fine", "correct", "right", "haan", "ji", "theek hai", "avunu", "sare", "aam", "houdu", "ho", "haa", "sure", "go ahead") -> intent: "confirm".
@@ -663,7 +663,7 @@ Return strict JSON matching the schema. Leave unused fields empty.`,
               occupation: {
                 type: Type.STRING,
                 description:
-                  'farmer, wage_worker, street_vendor, homemaker, artisan, small_business, student, senior_retired, or empty string',
+                  'farmer, wage_worker, job_seeker, street_vendor, homemaker, artisan, small_business, student, senior_retired, or empty string',
               },
               incomeBand: {
                 type: Type.STRING,

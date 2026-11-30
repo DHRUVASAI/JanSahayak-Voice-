@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CalendarClock,
   Check,
@@ -7,6 +7,7 @@ import {
   FileWarning,
   MapPin,
   ShieldCheck,
+  Square,
   UserCheck,
   Volume2,
 } from 'lucide-react';
@@ -26,9 +27,11 @@ import { CallAnalyticsPanel } from './CallAnalyticsPanel';
 interface LocalAgentViewProps {
   cases: HandoffCase[];
   selectedVillage: string;
+  isSpeaking?: boolean;
   onSelectVillage: (villageKey: string) => void;
   onUpdateStatus: (caseNumber: string, status: CaseStatus) => void;
   onPlayVoiceUpdate: (message: string, language: HandoffCase['language']) => void;
+  onStopVoiceUpdate?: () => void;
   onExportAuditLog: () => void;
 }
 
@@ -43,12 +46,20 @@ const STATUS_FLOW: Array<{ key: CaseStatus; label: string }> = [
 export function LocalAgentView({
   cases,
   selectedVillage,
+  isSpeaking = false,
   onSelectVillage,
   onUpdateStatus,
   onPlayVoiceUpdate,
+  onStopVoiceUpdate,
   onExportAuditLog,
 }: LocalAgentViewProps) {
   const [playingCaseId, setPlayingCaseId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isSpeaking) {
+      setPlayingCaseId(null);
+    }
+  }, [isSpeaking]);
 
   // Strict village-level isolation: agents see ONLY their assigned village's cases
   const villageCases = cases.filter((c) => c.villageKey === selectedVillage);
@@ -59,7 +70,11 @@ export function LocalAgentView({
     if (!latest) return;
     setPlayingCaseId(caseItem.caseNumber);
     onPlayVoiceUpdate(latest.message, latest.language);
-    window.setTimeout(() => setPlayingCaseId((cur) => (cur === caseItem.caseNumber ? null : cur)), 3200);
+  };
+
+  const handleStop = () => {
+    setPlayingCaseId(null);
+    onStopVoiceUpdate?.();
   };
 
   return (
@@ -120,7 +135,7 @@ export function LocalAgentView({
                 {currentAgent.name} · {currentAgent.role}
               </span>
             </div>
-            <p className="mt-0.5 truncate">
+            <p className="mt-0.5 break-words">
               {currentAgent.centerName} ({currentAgent.distanceKm} km)
             </p>
           </div>
@@ -375,16 +390,30 @@ export function LocalAgentView({
                           </span>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handlePlay(item)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#15181C] px-3.5 py-2 text-xs font-semibold text-[#FCFBF8] hover:bg-[#2A2F37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
-                          {playingCaseId === item.caseNumber
-                            ? 'Playing Voice Update…'
-                            : 'Play Outbound Citizen Voice Update'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handlePlay(item)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#15181C] px-3.5 py-2 text-xs font-semibold text-[#FCFBF8] hover:bg-[#2A2F37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                            {playingCaseId === item.caseNumber && isSpeaking
+                              ? 'Playing Voice Update'
+                              : 'Play Outbound Citizen Voice Update'}
+                          </button>
+
+                          {(playingCaseId === item.caseNumber || isSpeaking) && (
+                            <button
+                              type="button"
+                              data-testid="agent-stop-voice-btn"
+                              onClick={handleStop}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C85A3A]/35 bg-[#C85A3A]/10 px-3 py-2 text-xs font-semibold text-[#C85A3A] hover:bg-[#C85A3A]/18 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              <Square className="h-3 w-3 fill-current" />
+                              Stop Voice
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <p className="text-sm text-[#15181C] leading-relaxed">

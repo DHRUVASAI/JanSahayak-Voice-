@@ -115,3 +115,66 @@ test('QA-FIX-03 [MINOR]: Language Lock preserves Tamil/Telugu/Hindi across gibbe
   assert.equal(res.detectedLanguage, 'ta');
   assert.equal(res.nextState.language, 'ta');
 });
+
+test('QA-FIX-04 [ROUND 3]: Hindi multi-fact negation "कोई दिव्यांगता नहीं" records disabilityUdid=no and puts scholarships #1-4 with zero disability schemes', () => {
+  let res = startCall('hi', { languageLocked: true });
+  res = processCallerTurn(res.nextState, 'हाँ शुरू करें');
+
+  const priorSteps: Array<[string, string]> = [
+    ['19', 'हाँ'],
+    ['महिला', 'हाँ'],
+    ['लखनऊ, उत्तर प्रदेश', 'हाँ'],
+    ['छात्रा', 'हाँ'],
+    ['कम', 'हाँ'],
+  ];
+  for (const [ans, confirm] of priorSteps) {
+    res = processCallerTurn(res.nextState, ans);
+    if (res.nextState.pendingConfirmation) {
+      res = processCallerTurn(res.nextState, confirm);
+    }
+  }
+  assert.equal(res.nextState.step, 'Q6_DOCUMENTS');
+
+  // Exact Round 3 Hindi multi-fact reply combining documents + negated disability ("कोई दिव्यांगता नहीं") + OBC
+  res = processCallerTurn(
+    res.nextState,
+    'मेरे पास आधार कार्ड और राशन कार्ड है, कोई दिव्यांगता नहीं है, ओबीसी',
+  );
+  if (res.nextState.pendingConfirmation) {
+    res = processCallerTurn(res.nextState, 'हाँ');
+  }
+
+  assert.equal(res.nextState.facts.disabilityUdid, 'no', 'कोई दिव्यांगता नहीं must be parsed as no, NEVER yes');
+  assert.equal(res.nextState.facts.category, 'obc');
+  assert.ok(Array.isArray(res.nextState.facts.documents));
+  assert.ok(res.nextState.facts.documents.includes('aadhaar'));
+  assert.ok(res.nextState.facts.documents.includes('ration_card'));
+
+  const top4Ids = res.nextState.matchedSchemes.slice(0, 4).map((m) => m.scheme.id);
+  const allIds = res.nextState.matchedSchemes.map((m) => m.scheme.id);
+  assert.ok(top4Ids.includes('nsp-post-matric'), `Expected nsp-post-matric in top 4, got ${top4Ids.join(', ')}`);
+  assert.ok(top4Ids.includes('pm-usp-csss'), `Expected pm-usp-csss in top 4, got ${top4Ids.join(', ')}`);
+  assert.ok(top4Ids.includes('pm-yasasvi'), `Expected pm-yasasvi in top 4, got ${top4Ids.join(', ')}`);
+  assert.ok(top4Ids.includes('vidyalakshmi-edu'), `Expected vidyalakshmi-edu in top 4, got ${top4Ids.join(', ')}`);
+  assert.ok(!allIds.includes('igndps'), 'Disability pension IGNDPS must not match when disabilityUdid=no');
+  assert.ok(!allIds.includes('adip-aids'), 'ADIP disability aids must not match when disabilityUdid=no');
+  assert.ok(!allIds.includes('udid-card'), 'UDID card scheme must not match when disabilityUdid=no');
+});
+
+test('QA-FIX-05 [ROUND 3]: Exact phrase "I am unemployed, looking for work" parses as job_seeker on first attempt (never Wage Worker)', () => {
+  assert.equal(parseOccupation('I am unemployed, looking for work'), 'job_seeker');
+
+  let res = startCall('en', { languageLocked: true });
+  res = processCallerTurn(res.nextState, 'yes');
+  for (const ans of ['25', 'yes', 'male', 'yes', 'Lucknow, Uttar Pradesh', 'yes']) {
+    res = processCallerTurn(res.nextState, ans);
+  }
+  assert.equal(res.nextState.step, 'Q4_OCCUPATION');
+
+  const beforeQ4 = res.nextState;
+  res = processCallerTurn(beforeQ4, 'I am unemployed, looking for work');
+  const parsedOccupation =
+    res.nextState.facts.occupation ?? res.nextState.pendingConfirmation?.parsedValue;
+  assert.equal(parsedOccupation, 'job_seeker', 'Must parse as job_seeker on the very first attempt');
+});
+

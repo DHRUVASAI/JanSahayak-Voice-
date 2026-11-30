@@ -145,8 +145,15 @@ export function CitizenCallView({
   useEffect(() => {
     if (callState.transcript.length === 0) return;
     const box = transcriptBoxRef.current;
-    if (box && box.scrollHeight > box.clientHeight) {
+    if (!box) return;
+    const lastEntryEl = box.lastElementChild as HTMLElement | null;
+    if (lastEntryEl && lastEntryEl.offsetHeight > box.clientHeight - 28) {
+      // Keep the top of a tall latest bubble (e.g. Stage 5 shortlist) cleanly visible below padding
+      box.scrollTop = Math.max(0, lastEntryEl.offsetTop - 14);
+    } else if (box.scrollHeight > box.clientHeight) {
       box.scrollTop = box.scrollHeight - box.clientHeight;
+    } else {
+      box.scrollTop = 0;
     }
   }, [callState.transcript.length]);
 
@@ -251,7 +258,9 @@ export function CitizenCallView({
                   data-testid="stage-pill"
                   className="tabular-mono inline-flex items-center rounded-full bg-[#EAE5DB] px-3 py-1 text-xs font-medium text-[#15181C] whitespace-nowrap shrink-0"
                 >
-                  Stage {callState.stageNumber}/6 · {STAGE_TITLES[callState.stageNumber]}
+                  {isCallComplete
+                    ? 'Stage 7/7 · Decided Work & Voice Updates Ready'
+                    : `Stage ${Math.min(7, callState.stageNumber + 1)}/7 · ${STAGE_TITLES[callState.stageNumber]}`}
                 </span>
                 <label htmlFor="primary-language-select" className="sr-only">
                   Select spoken language
@@ -573,7 +582,7 @@ export function CitizenCallView({
               <div
                 ref={transcriptBoxRef}
                 data-testid="voice-transcript"
-                className="civic-scroll h-[240px] overflow-y-auto overflow-x-hidden rounded-[12px] bg-[#EAE5DB]/55 border border-[#15181C]/10 px-3.5 py-4 space-y-3"
+                className="relative civic-scroll min-h-[260px] max-h-[340px] scroll-pt-4 overflow-y-auto overflow-x-hidden rounded-[12px] bg-[#EAE5DB]/55 border border-[#15181C]/10 px-4 py-4 space-y-3"
               >
                 {callState.transcript.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#4D535E] px-4">
@@ -906,7 +915,7 @@ export function CitizenCallView({
               className="rounded-[20px] bg-[#FCFBF8] border border-[#1B7A56]/35 p-5 sm:p-6"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1B7A56]">
-                <span>Stage 5/6 · Decided Work Fixed</span>
+                <span>Stage 7/7 · Decided Work Fixed &amp; Voice Updates Active</span>
                 <span className="tabular-mono text-[#15181C]">{callState.caseNumber}</span>
               </div>
 
@@ -1008,11 +1017,11 @@ export function CitizenCallView({
                         {item.label}
                       </span>
                     </dt>
-                    <dd className="text-right min-w-0 max-w-[58%] truncate">
+                    <dd className="text-right min-w-0 max-w-[62%]">
                       {item.value ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-[#15181C]">
-                          <Check className="h-3.5 w-3.5 text-[#1B7A56] shrink-0" />
-                          <span className="truncate">{item.value}</span>
+                        <span className="inline-flex items-start justify-end gap-1 font-medium text-[#15181C] break-words">
+                          <Check className="mt-0.5 h-3.5 w-3.5 text-[#1B7A56] shrink-0" />
+                          <span className="break-words">{item.value}</span>
                         </span>
                       ) : isConfirming ? (
                         <span className="text-xs font-medium text-[#B4690E]">
@@ -1037,24 +1046,24 @@ export function CitizenCallView({
               </p>
               <ol className="mt-3 space-y-2 text-xs text-[#4D535E]">
                 <li className="flex gap-2.5">
-                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">00</span>
+                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">01</span>
                   <span><strong className="text-[#15181C]">Safety Promise</strong> — No Aadhaar number, OTP, or bank details ever asked.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">01</span>
+                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">02</span>
                   <span><strong className="text-[#15181C]">8 Core Questions</strong> — One at a time with mandatory read-back confirmation.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">02–03</span>
+                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">03–04</span>
                   <span><strong className="text-[#15181C]">Filter &amp; Near-Miss</strong> — ~75 Central + 11 Telangana schemes, plus 1-fact crop check (PMFBY).</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">04</span>
+                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">05</span>
                   <span><strong className="text-[#15181C]">Unified Papers List</strong> — Split into Have It vs Missing; every scheme marked likely.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">05–06</span>
-                  <span><strong className="text-[#15181C]">Decided Work &amp; Voice Updates</strong> — Named local agent, fixed visit slot, case number spoken twice.</span>
+                  <span className="tabular-mono w-10 shrink-0 whitespace-nowrap font-semibold text-[#C85A3A]">06–07</span>
+                  <span><strong className="text-[#15181C]">Decided Work &amp; Voice Updates</strong> — Named local agent, fixed visit slot, case number spoken twice, and automated callbacks.</span>
                 </li>
               </ol>
             </div>

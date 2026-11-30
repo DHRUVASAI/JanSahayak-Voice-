@@ -1363,9 +1363,11 @@ export default function App() {
               <LocalAgentView
                 cases={cases}
                 selectedVillage={selectedVillage}
+                isSpeaking={isSpeaking}
                 onSelectVillage={setSelectedVillage}
                 onUpdateStatus={handleUpdateCaseStatus}
                 onPlayVoiceUpdate={handlePlayVoiceUpdate}
+                onStopVoiceUpdate={handleStopSpeaking}
                 onExportAuditLog={handleExportAuditLog}
               />
             )}

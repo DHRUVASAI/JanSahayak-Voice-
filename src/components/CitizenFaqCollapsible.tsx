@@ -160,7 +160,7 @@ export function CitizenFaqCollapsible({ language }: CitizenFaqCollapsibleProps) 
       >
         <span className="inline-flex items-center gap-2 min-w-0">
           <HelpCircle className="h-3.5 w-3.5 text-[#C85A3A] shrink-0" />
-          <span className="truncate">{pickLocale(FAQ_PANEL_TITLE, language)}</span>
+          <span className="break-words">{pickLocale(FAQ_PANEL_TITLE, language)}</span>
         </span>
         <span className="inline-flex items-center gap-2 shrink-0 text-[11px] font-medium text-[#4D535E]">
           <span className="tabular-mono">{CITIZEN_FAQS.length} Q&amp;As</span>
