@@ -638,6 +638,7 @@ export default function App() {
       languageLocked: callStateRef.current.languageLocked,
     });
     applyTurnResult(res);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [applyTurnResult, clearDemoTimers, startLiveAiVoiceCall]);
 
   const handleNewCall = useCallback(() => {
@@ -1195,7 +1196,7 @@ export default function App() {
       <div className="paper-grain-overlay" aria-hidden="true" />
 
       {/* Clean Single-Row Desktop Top Bar (Responsive Mobile Stack) */}
-      <header className="sticky top-0 z-30 border-b border-[#15181C]/12 bg-[#F4F1EA]/95 backdrop-blur-xs">
+      <header className="relative z-30 border-b border-[#15181C]/12 bg-[#F4F1EA]">
         <div className="mx-auto flex max-w-[1240px] flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2 sm:gap-8 px-4 sm:px-6 py-2.5 sm:py-3">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button

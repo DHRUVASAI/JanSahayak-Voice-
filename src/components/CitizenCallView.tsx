@@ -301,10 +301,10 @@ export function CitizenCallView({
             </div>
 
             {/* Voice Orb & Primary Phone Call Controls */}
-            <div className="flex flex-col items-center text-center py-4">
+            <div className="flex flex-col items-center text-center py-2.5">
               <VoiceOrbCanvas
                 status={orbStatus}
-                size={124}
+                size={isCallIdle ? 120 : 92}
                 voiceLevel={voiceLevel}
                 voiceDetected={voiceDetected}
               />
@@ -369,8 +369,8 @@ export function CitizenCallView({
                           data-testid="live-agent-heading"
                           className={
                             isLongSummary
-                              ? 'mt-2 text-sm sm:text-[0.95rem] font-sans font-normal leading-relaxed text-[#15181C] text-left max-h-[168px] overflow-y-auto civic-scroll rounded-xl bg-[#FCFBF8]/90 border border-[#15181C]/10 px-4 py-3 break-words [overflow-wrap:anywhere]'
-                              : 'mt-1.5 text-xl sm:text-[1.45rem] leading-[1.35] text-[#15181C] break-words [overflow-wrap:anywhere]'
+                              ? 'scroll-mt-6 mt-2 text-sm sm:text-[0.95rem] font-sans font-normal leading-relaxed text-[#15181C] text-left max-h-[168px] overflow-y-auto civic-scroll rounded-xl bg-[#FCFBF8]/90 border border-[#15181C]/10 px-4 py-3 break-words [overflow-wrap:anywhere]'
+                              : 'scroll-mt-6 mt-1.5 text-xl sm:text-[1.45rem] leading-[1.35] text-[#15181C] break-words [overflow-wrap:anywhere]'
                           }
                         >
                           {liveHeadingText}
@@ -582,7 +582,7 @@ export function CitizenCallView({
               <div
                 ref={transcriptBoxRef}
                 data-testid="voice-transcript"
-                className="relative civic-scroll min-h-[260px] max-h-[340px] scroll-pt-4 overflow-y-auto overflow-x-hidden rounded-[12px] bg-[#EAE5DB]/55 border border-[#15181C]/10 px-4 py-4 space-y-3"
+                className="relative scroll-mt-6 civic-scroll min-h-[240px] max-h-[340px] scroll-pt-4 overflow-y-auto overflow-x-hidden rounded-[12px] bg-[#EAE5DB]/55 border border-[#15181C]/10 px-4 py-4 space-y-3"
               >
                 {callState.transcript.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#4D535E] px-4">

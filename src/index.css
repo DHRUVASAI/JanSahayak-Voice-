@@ -26,6 +26,7 @@
     background-color: #F4F1EA;
     color: #15181C;
     scroll-behavior: smooth;
+    scroll-padding-top: 24px;
     color-scheme: light;
     accent-color: #C85A3A;
   }
